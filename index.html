@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Link Extractor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+body{
+font-family:Inter,sans-serif;
+background:#050816;
+color:#fff;
+overflow:hidden;
+}
+
+/* SUBTLE BACKGROUND */
+canvas{position:fixed;inset:0;z-index:-2}
+.bg{
+position:fixed;inset:0;z-index:-1;
+background:
+radial-gradient(circle at 20% 20%,#1e1b4b,transparent 40%),
+radial-gradient(circle at 80% 0%,#0ea5e9,transparent 40%),
+#050816;
+animation:bgMove 20s infinite alternate;
+}
+@keyframes bgMove{
+0%{filter:hue-rotate(0)}
+100%{filter:hue-rotate(30deg)}
+}
+
+/* NAV */
+.nav{
+display:flex;justify-content:space-between;
+padding:20px 40px;
+backdrop-filter:blur(20px);
+background:rgba(0,0,0,.4);
+border-bottom:1px solid rgba(255,255,255,.08);
+}
+
+.logo{
+font-weight:800;
+background:linear-gradient(90deg,#fff,#60a5fa,#a78bfa);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+
+.menu button{
+background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.08);
+color:#fff;
+padding:10px 14px;
+border-radius:12px;
+cursor:pointer;
+transition:.25s;
+}
+.menu button:hover{
+transform:translateY(-2px);
+box-shadow:0 8px 20px rgba(59,130,246,.25);
+}
+
+/* HERO */
+.hero{text-align:center;margin:30px auto;max-width:700px}
+.hero h1{
+font-size:clamp(2rem,5vw,3rem);
+background:linear-gradient(90deg,#fff,#60a5fa,#a78bfa);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+}
+.hero p{color:#9fb0c9;margin-top:10px}
+
+/* LAYOUT */
+.container{max-width:1400px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* GLASS CARD */
+.card{
+background:rgba(255,255,255,.05);
+border:1px solid rgba(255,255,255,.08);
+border-radius:20px;
+padding:20px;
+backdrop-filter:blur(20px);
+}
+
+/* TEXTAREA */
+textarea{
+width:100%;height:500px;
+background:#0b1120;border:none;
+color:#fff;padding:20px;
+border-radius:14px;
+}
+textarea.typing{
+box-shadow:0 0 15px rgba(96,165,250,.3);
+}
+
+/* BUTTONS */
+.controls{margin-top:15px;display:flex;gap:10px}
+.btn{
+padding:12px 18px;
+border:none;border-radius:12px;
+cursor:pointer;font-weight:700;
+transition:.2s;
+}
+.primary{background:linear-gradient(135deg,#3b82f6,#8b5cf6)}
+.secondary{background:#111827;color:#fff}
+.btn:hover{transform:translateY(-2px)}
+
+/* LINKS */
+.links{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+gap:14px;
+max-height:600px;
+overflow:auto;
+}
+
+.link{
+background:#0b1120;
+padding:16px;
+border-radius:14px;
+text-decoration:none;
+color:#fff;
+opacity:0;
+transform:translateY(20px) scale(.95);
+animation:fadeIn .5s forwards;
+transition:.25s;
+transform-style:preserve-3d;
+display:block;
+}
+@keyframes fadeIn{
+to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+/* ICON */
+.icon{width:26px;height:26px;margin-bottom:8px}
+
+/* TEXT */
+.domain{font-weight:700}
+.small{font-size:12px;color:#60a5fa;margin-top:4px}
+
+/* 3D HOVER */
+.link:hover{
+transform:rotateX(5deg) rotateY(5deg) scale(1.03);
+}
+
+/* GLOW TYPES */
+.link.dev:hover{box-shadow:0 0 20px #22c55e}
+.link.ai:hover{box-shadow:0 0 20px #8b5cf6}
+.link.social:hover{box-shadow:0 0 20px #0ea5e9}
+.link.default:hover{box-shadow:0 0 20px #3b82f6}
+
+/* LOADER */
+.loader{
+display:none;
+text-align:center;
+padding:40px;
+}
+.slide{
+width:180px;height:5px;
+background:rgba(255,255,255,.1);
+margin:20px auto;
+border-radius:20px;
+overflow:hidden;
+}
+.slide::after{
+content:"";
+display:block;
+width:40%;
+height:100%;
+background:#60a5fa;
+animation:slide 1s infinite;
+}
+@keyframes slide{
+0%{transform:translateX(-100%)}
+100%{transform:translateX(250%)}
+}
+
+/* PORTAL */
+.overlay{
+position:fixed;
+inset:0;
+background:rgba(5,8,22,.6);
+backdrop-filter:blur(8px);
+display:none;
+align-items:center;
+justify-content:center;
+z-index:999;
+}
+.portal{
+width:110px;height:110px;
+border-radius:50%;
+border:3px solid #60a5fa;
+animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+<div class="bg"></div>
+
+<div class="overlay" id="overlay">
+<div class="portal"></div>
+</div>
+
+<div class="nav">
+<div class="logo">⚡ Link Extractor</div>
+<div class="menu">
+<button onclick="pasteExample()">Example</button>
+<button onclick="clearAll()">Reset</button>
+<button onclick="copyAll()">Copy Links</button>
+</div>
+</div>
+
+<div class="container">
+<div class="hero">
+<h1>Paste Text → Smart Clickable Links</h1>
+<p>Paste ANY text from AI, messages, notes, lists… This tool detects websites and turns them into interactive cards.</p>
+</div>
+
+<div class="grid">
+
+<div class="card">
+<h3>Input</h3><br>
+<textarea id="input" oninput="typingEffect()"></textarea>
+<div class="controls">
+<button class="btn primary" onclick="extract()">Extract</button>
+<button class="btn secondary" onclick="clearAll()">Clear</button>
+</div>
+</div>
+
+<div class="card">
+<h3>Results</h3><br>
+<div id="count">0 links</div>
+
+<div class="loader" id="loader">
+<div class="slide"></div>
+<p>Analyzing...</p>
+</div>
+
+<div class="links" id="results"></div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+/* CLEAN SOUND (only meaningful) */
+const sounds = {
+click:new Audio("https://assets.mixkit.co/active_storage/sfx/2570/2570-preview.mp3"),
+open:new Audio("https://assets.mixkit.co/active_storage/sfx/270/270-preview.mp3")
+};
+
+/* SUBTLE PARTICLES */
+const c=document.getElementById("particles");
+const ctx=c.getContext("2d");
+c.width=innerWidth;c.height=innerHeight;
+
+let p=[];
+for(let i=0;i<40;i++){
+p.push({
+x:Math.random()*c.width,
+y:Math.random()*c.height,
+r:Math.random()*1.5,
+dx:(Math.random()-.5)*0.2,
+dy:(Math.random()-.5)*0.2
+});
+}
+
+function draw(){
+ctx.clearRect(0,0,c.width,c.height);
+p.forEach(e=>{
+e.x+=e.dx;e.y+=e.dy;
+ctx.beginPath();
+ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
+ctx.fillStyle="rgba(96,165,250,.15)";
+ctx.fill();
+});
+requestAnimationFrame(draw);
+}
+draw();
+
+/* TYPE */
+function getType(url){
+if(url.includes("github")) return "dev";
+if(url.includes("ai")||url.includes("chatgpt")) return "ai";
+if(url.includes("reddit")||url.includes("twitter")) return "social";
+return "default";
+}
+
+function extract(){
+loader.style.display="block";
+results.innerHTML="";
+
+setTimeout(()=>{
+const regex=/\b((https?:\/\/)?([\w-]+\.)+[\w-]{2,})/gi;
+let matches=[...new Set((input.value.match(regex)||[]))];
+
+loader.style.display="none";
+count.textContent=matches.length+" links";
+
+matches.forEach((site,i)=>{
+const a=document.createElement("a");
+a.href=site.startsWith("http")?site:"https://"+site;
+a.target="_blank";
+a.className="link "+getType(site);
+a.style.animationDelay=(i*0.05)+"s";
+
+/* ICON */
+const img=document.createElement("img");
+img.src=`https://www.google.com/s2/favicons?sz=64&domain_url=${site}`;
+img.className="icon";
+
+/* TEXT */
+const domain=document.createElement("div");
+domain.className="domain";
+domain.textContent=site;
+
+const small=document.createElement("div");
+small.className="small";
+small.textContent="Open website";
+
+/* CLICK */
+a.onclick=(e)=>{
+e.preventDefault();
+sounds.open.play();
+overlay.style.display="flex";
+setTimeout(()=>window.open(a.href),500);
+setTimeout(()=>overlay.style.display="none",900);
+};
+
+a.appendChild(img);
+a.appendChild(domain);
+a.appendChild(small);
+
+results.appendChild(a);
+});
+},900);
+}
+
+function typingEffect(){
+input.classList.add("typing");
+setTimeout(()=>input.classList.remove("typing"),200);
+}
+
+function copyAll(){
+sounds.click.play();
+navigator.clipboard.writeText([...document.querySelectorAll(".link")].map(a=>a.href).join("\n"));
+}
+
+function clearAll(){
+sounds.click.play();
+input.value="";
+results.innerHTML="";
+count.textContent="0 links";
+}
+
+function pasteExample(){
+sounds.click.play();
+input.value=`chatgpt.com github.com reddit.com`;
+}
+
+</script>
+
+</body>
+</html>
